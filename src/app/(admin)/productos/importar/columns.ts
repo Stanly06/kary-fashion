@@ -1,7 +1,7 @@
 /** Columnas de la plantilla de importación (el orden es el de la plantilla). */
 export const IMPORT_COLUMNS = [
   { key: "name", header: "Producto", required: true, example: "Blusa de lino", width: 30, note: "Nombre del producto (se repite en cada talla/color)" },
-  { key: "category", header: "Categoría", required: true, example: "Blusas", width: 16, note: "Blusas, Vestidos, Jeans, Pantalones, Chaquetas, Calzados, Perfumes, Accesorios… (si no existe se crea)" },
+  { key: "category", header: "Categoría", required: true, example: "Blusas", width: 16, note: "Use el nombre de la lista de categorías: Blusas, Poloche de mujer, Jeans, Tenis, Sandalias, Carteras, Fajas moldeadoras, Ropa interior, Relojes, Lentes… (si no existe se crea)" },
   { key: "color", header: "Color", required: false, example: "Blanco", width: 14, note: "Opcional" },
   { key: "size", header: "Talla", required: false, example: "M", width: 10, note: "Opcional (S, M, L, 8, 37…)" },
   { key: "price", header: "Precio venta", required: true, example: 1300, width: 14, note: "En pesos, sin RD$" },

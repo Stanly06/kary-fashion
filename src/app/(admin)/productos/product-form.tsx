@@ -4,8 +4,9 @@ import { useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
 import type { ActionState } from "@/lib/server/actions";
+import { groupOptions } from "@/lib/group-options";
 
-export interface Option { id: number; name: string }
+export interface Option { id: number; name: string; group?: string }
 export interface ProductValues {
   id?: number; name?: string; sku_base?: string; category_id?: number; brand?: string | null; supplier_id?: number | null;
   description?: string | null; image_url?: string | null; status?: string; published?: boolean;
@@ -23,7 +24,11 @@ export function ProductFields({ p, categories, suppliers }: { p: ProductValues; 
       <Field label="Categoría">
         <select name="category_id" required defaultValue={p.category_id ?? ""} className="input">
           <option value="" disabled>Seleccione…</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {groupOptions(categories).map(([g, list]) => (
+            <optgroup key={g} label={g}>
+              {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </optgroup>
+          ))}
         </select>
       </Field>
       <Field label="Marca">

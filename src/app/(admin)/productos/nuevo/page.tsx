@@ -1,5 +1,6 @@
 import { PageHeader, NeedsDatabase } from "@/components/ui/page";
 import { loadAs } from "@/lib/server/page";
+import { loadCategoryOptions } from "@/lib/server/categories";
 import { createProduct } from "../actions";
 import { NewProductForm } from "../product-form";
 
@@ -7,7 +8,7 @@ export const metadata = { title: "Nuevo producto" };
 
 export default async function NewProductPage() {
   const res = await loadAs(async (tx) => ({
-    categories: await tx<{ id: number; name: string }[]>`select id, name::text from public.categories order by sort_order, name`,
+    categories: await loadCategoryOptions(tx),
     suppliers: await tx<{ id: number; name: string }[]>`select id, name from public.suppliers where active order by name`,
   }), { admin: true });
   if (!res) return <NeedsDatabase />;

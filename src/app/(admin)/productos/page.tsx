@@ -7,6 +7,8 @@ import { EmptyState, NeedsDatabase, PageHeader, Panel, TableWrap } from "@/compo
 import { formatMoney } from "@/lib/format";
 import { PRODUCT_STATUS } from "@/lib/labels";
 import { loadAs } from "@/lib/server/page";
+import { loadCategoryOptions } from "@/lib/server/categories";
+import { groupOptions } from "@/lib/group-options";
 
 export const metadata = { title: "Productos" };
 
@@ -20,7 +22,7 @@ export default async function ProductsPage(props: PageProps<"/productos">) {
   const q = String(sp.q ?? "").trim();
   const cat = Number(sp.categoria) || null;
   const res = await loadAs(async (tx) => ({
-    categories: await tx<{ id: number; name: string }[]>`select id, name::text from public.categories order by sort_order, name`,
+    categories: await loadCategoryOptions(tx),
     rows: await tx<Row[]>`
       select p.id, p.sku_base::text, p.name, c.name::text as category, p.image_url, p.status, p.published,
              count(pv.id)::int as variants, coalesce(sum(greatest(pv.stock, 0)), 0)::int as stock,
@@ -52,7 +54,11 @@ export default async function ProductsPage(props: PageProps<"/productos">) {
         </label>
         <select name="categoria" defaultValue={cat ?? ""} className="input w-auto">
           <option value="">Todas las categorías</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {groupOptions(categories).map(([g, list]) => (
+            <optgroup key={g} label={g}>
+              {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </optgroup>
+          ))}
         </select>
         <button className="rounded-xl border border-line bg-white px-4 text-sm font-medium text-plum hover:bg-blush-soft">Filtrar</button>
       </form>

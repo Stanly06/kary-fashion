@@ -106,7 +106,10 @@ export async function importProducts(_: ImportResult, form: FormData): Promise<I
   const summary = { products: 0, newProducts: 0, variants: 0, units: 0, costValue: 0, retailValue: 0, newCategories: [] as string[] };
   try {
     await asUser(user.id, async (tx) => {
-      const cats = new Map((await tx<{ id: number; name: string }[]>`select id, name::text from public.categories`).map((c) => [norm(c.name), c.id]));
+      const allCats = await tx<{ id: number; name: string; is_group: boolean }[]>`
+        select id, name::text, exists (select 1 from public.categories h where h.parent_id = c.id) as is_group from public.categories c`;
+      const cats = new Map(allCats.filter((c) => !c.is_group).map((c) => [norm(c.name), c.id]));
+      const groupNames = new Set(allCats.filter((c) => c.is_group).map((c) => norm(c.name)));
       const groups = new Map<string, Row[]>();
       for (const r of parsed.rows) {
         const k = r.sku_base ? `c:${norm(r.sku_base)}` : `n:${norm(r.name)}`;
@@ -115,6 +118,8 @@ export async function importProducts(_: ImportResult, form: FormData): Promise<I
       for (const rows of groups.values()) {
         const first = rows[0];
         let catId = cats.get(norm(first.category));
+        if (!catId && groupNames.has(norm(first.category)))
+          throw new Error(`Fila ${first.line}: «${first.category}» es un grupo. Use una categoría específica (por ejemplo «Blusas» o «Tenis»).`);
         if (!catId) {
           const [c] = await tx<{ id: number }[]>`insert into public.categories (name, slug, sort_order)
             values (${first.category}, ${slug(first.category) || "categoria"}, 50) returning id`;

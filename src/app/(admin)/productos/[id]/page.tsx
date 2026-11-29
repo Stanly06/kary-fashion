@@ -5,6 +5,7 @@ import { NeedsDatabase, PageHeader, Panel, TableWrap } from "@/components/ui/pag
 import { formatMoney } from "@/lib/format";
 import { PRODUCT_STATUS } from "@/lib/labels";
 import { loadAs } from "@/lib/server/page";
+import { loadCategoryOptions } from "@/lib/server/categories";
 import { AddVariantForm, EditProductForm, VariantRowForm } from "./forms";
 
 type Variant = { id: number; sku: string; size: string | null; color: string | null; price_cents: number; stock: number;
@@ -31,7 +32,7 @@ export default async function ProductPage(props: PageProps<"/productos/[id]">) {
       where pv.product_id = ${pid} and pv.deleted_at is null order by pv.color nulls first, pv.size`;
     return {
       product, variants,
-      categories: await tx<{ id: number; name: string }[]>`select id, name::text from public.categories order by sort_order, name`,
+      categories: await loadCategoryOptions(tx),
       suppliers: user.isAdmin ? await tx<{ id: number; name: string }[]>`select id, name from public.suppliers where active order by name` : [],
     };
   });

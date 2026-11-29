@@ -98,7 +98,7 @@ select test.ok((select count(*) from public.suppliers) = 0, 'empleada no ve prov
 select test.fails('update public.product_variants set stock = 99', 'permission denied', 'nadie cambia la existencia a mano');
 select test.fails($$insert into public.sales (number, subtotal_cents, total_cents, sold_by) values (999, 1, 1, auth.uid())$$,
                   'permission denied', 'no se pueden insertar ventas directamente');
-select test.fails($$insert into public.products (sku_base, name, category_id) values ('X', 'X', 1)$$,
+select test.fails($$insert into public.products (sku_base, name, category_id) values ('X', 'X', (select id from public.categories where slug = 'blusas'))$$,
                   'row-level security', 'empleada no crea productos');
 select test.fails('select public.cancel_sale(1, ''prueba'')', 'solo la administración', 'empleada no anula ventas');
 select test.fails($$select public.set_user_role('00000000-0000-0000-0000-0000000000a3', 'owner')$$, 'Solo la dueña',
@@ -325,3 +325,26 @@ select test.ok(public.track_order(current_setting('test.order')::jsonb ->> 'numb
 select test.fails('select * from public.orders', 'permission denied', 'el visitante no lee pedidos directamente');
 reset role;
 select test.ok((select channel from public.orders order by id desc limit 1) = 'online', 'el pedido llega al panel como pedido web');
+
+-- ========== Categorías nuevas y grupos (nov. 2026) ==========
+reset role;
+select test.ok((select count(*) from public.categories where slug in ('gorras','carteras','fajas-moldeadoras','ropa-interior','tenis','poloche-de-hombre',
+  'poloche-de-mujer','ropa-deportiva','sandalias','zapatillas','bultos-y-mochilas','cinturones','medias','relojes','lentes','bisuteria-y-accesorios',
+  'trajes-de-bano','pantalones-cortos','faldas-cortas','licras','enterizos','conjuntos')) = 22, 'existen las 22 categorías nuevas');
+select test.ok((select count(*) from public.categories where slug in ('blusas','vestidos','jeans','pantalones','chaquetas','calzados','perfumes','accesorios')) = 8,
+  'se conservan las 8 categorías originales');
+select test.ok(not exists (select 1 from public.categories c where c.slug not like 'grupo-%' and c.parent_id is null
+  and not exists (select 1 from public.categories h where h.parent_id = c.id)), 'cada categoría está dentro de un grupo');
+select test.ok((select c.slug from public.products p join public.categories c on c.id = p.category_id where p.sku_base = 'BLU-0102') = 'blusas',
+  'los productos existentes siguen en su categoría');
+select set_config('request.jwt.claim.sub', :'admin', false);
+set role authenticated;
+insert into public.products (sku_base, name, category_id, status, published)
+  values ('TEN-0001', 'Tenis blancos', (select id from public.categories where slug = 'tenis'), 'active', true);
+insert into public.product_variants (product_id, sku, size, color, price_cents, min_stock)
+  values ((select id from public.products where sku_base = 'TEN-0001'), 'TEN-0001-BL-38', '38', 'Blanco', 260000, 2);
+select public.register_initial_stock((select id from public.product_variants where sku = 'TEN-0001-BL-38'), 5, 140000);
+select test.ok((select stock from public.product_variants where sku = 'TEN-0001-BL-38') = 5, 'un producto en «Tenis» lleva talla, color, precio, código e inventario');
+select test.fails($$insert into public.products (sku_base, name, category_id) values ('GRP-0001', 'Prueba', (select id from public.categories where slug = 'grupo-ropa'))$$,
+  'no un grupo', 'no se puede asignar un producto a un grupo');
+reset role;
