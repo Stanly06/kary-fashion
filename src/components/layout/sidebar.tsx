@@ -123,10 +123,16 @@ export function Sidebar({ badges, isAdmin, isCashier, collapsed, onToggleCollaps
         <button
           type="button"
           onClick={onToggleCollapsed}
-          className="mx-3 mb-3 hidden items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs text-white/50 hover:bg-white/10 hover:text-white lg:flex"
+          className={cn(
+            "mx-3 mb-3 hidden items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs lg:flex",
+            collapsed
+              ? "bg-pink/90 py-2.5 text-white shadow-md shadow-pink/30 hover:bg-pink"
+              : "text-white/50 hover:bg-white/10 hover:text-white",
+          )}
           aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          title={collapsed ? "Expandir menú" : "Contraer menú"}
         >
-          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-4 w-4" />}
           <span className={cn(collapsed && "hidden")}>Contraer menú</span>
         </button>
       </aside>
