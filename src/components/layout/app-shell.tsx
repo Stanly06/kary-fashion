@@ -66,6 +66,7 @@ export function AppShell({
       <Sidebar
         badges={badges}
         isAdmin={user ? user.isAdmin : true}
+        isCashier={user?.isCashier}
         collapsed={collapsed && !mobileOpen}
         onToggleCollapsed={toggleCollapsed}
         mobileOpen={mobileOpen}

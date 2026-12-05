@@ -1,10 +1,14 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { asUser, isDatabaseConfigured } from "./db";
+import { CASHIER_HOME, cashierCanOpen } from "@/lib/navigation";
 
-export type Role = "owner" | "admin" | "employee";
+export type Role = "owner" | "admin" | "employee" | "cashier";
+
+/** Cabecera que pone el proxy con la ruta pedida (ver src/proxy.ts). */
+export const PATH_HEADER = "x-kary-path";
 
 export interface CurrentUser {
   id: string;
@@ -12,6 +16,7 @@ export interface CurrentUser {
   role: Role;
   isAdmin: boolean;
   isOwner: boolean;
+  isCashier: boolean;
 }
 
 export const DEV_COOKIE = "kary_dev_uid";
@@ -65,19 +70,22 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const rows = await asUser(id, (tx) => tx<{ full_name: string; role: Role }[]>`
     select full_name, role from public.profiles where id = auth.uid() and active`);
   const p = rows[0];
-  if (!p || !["owner", "admin", "employee"].includes(p.role)) return null;
+  if (!p || !["owner", "admin", "employee", "cashier"].includes(p.role)) return null;
   return {
     id,
     fullName: p.full_name,
     role: p.role,
     isAdmin: p.role === "owner" || p.role === "admin",
     isOwner: p.role === "owner",
+    isCashier: p.role === "cashier",
   };
 });
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  // La cajera solo entra a Ventas y Facturación, aunque escriba otra dirección.
+  if (user.isCashier && !cashierCanOpen((await headers()).get(PATH_HEADER) ?? "")) redirect(CASHIER_HOME);
   return user;
 }
 
@@ -87,4 +95,4 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return user;
 }
 
-export const ROLE_LABEL: Record<Role, string> = { owner: "Dueña", admin: "Administrador", employee: "Empleada" };
+export const ROLE_LABEL: Record<Role, string> = { owner: "Dueña", admin: "Administrador", employee: "Empleada", cashier: "Cajera" };

@@ -46,7 +46,7 @@ export async function saveTax(_: ActionState, form: FormData): Promise<ActionSta
 export async function setRole(_: ActionState, form: FormData): Promise<ActionState> {
   return mutate(async (tx) => {
     const role = String(form.get("role"));
-    if (!["owner", "admin", "employee", "customer"].includes(role)) throw new UserError("Rol inválido.");
+    if (!["owner", "admin", "employee", "cashier", "customer"].includes(role)) throw new UserError("Rol inválido.");
     await tx`select public.set_user_role(${String(form.get("user_id"))}::uuid, ${role}, ${form.get("active") === "on"})`;
     return "Acceso actualizado.";
   }, { admin: true, revalidate: ["/configuracion"] });

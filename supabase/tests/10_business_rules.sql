@@ -348,3 +348,23 @@ select test.ok((select stock from public.product_variants where sku = 'TEN-0001-
 select test.fails($$insert into public.products (sku_base, name, category_id) values ('GRP-0001', 'Prueba', (select id from public.categories where slug = 'grupo-ropa'))$$,
   'no un grupo', 'no se puede asignar un producto a un grupo');
 reset role;
+
+-- ========== CAJERA: solo vende y factura ==========
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000a5', 'cajera@example.com', '{"full_name":"Cajera"}');
+update public.profiles set role = 'cashier' where id = '00000000-0000-0000-0000-0000000000a5';
+select test.ok((select name from public.roles where code = 'cashier') = 'Cajera', 'existe el rol «Cajera»');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a5', false);
+set role authenticated;
+select test.ok((public.register_sale(jsonb_build_object(
+    'items', jsonb_build_array(jsonb_build_object('variant_id', (select id from public.product_variants where sku = 'TEN-0001-BL-38'), 'quantity', 1)),
+    'cash_received_cents', 300000)) ->> 'change_cents')::bigint = 40000, 'la cajera registra una venta y el sistema calcula el cambio');
+select test.ok((select stock from public.product_variants where sku = 'TEN-0001-BL-38') = 4, 'la venta de la cajera descuenta inventario');
+select test.fails($$select public.register_sale(jsonb_build_object('discount_cents', 100000, 'items', jsonb_build_array(
+                    jsonb_build_object('variant_id', (select id from public.product_variants where sku = 'TEN-0001-BL-38'), 'quantity', 1))))$$,
+                  'Pida autorización', 'la cajera no pasa del descuento máximo');
+select test.ok((select count(*) from public.variant_costs) = 0, 'la cajera no ve precios de compra');
+select test.ok((select count(*) from public.sale_items) = 0, 'la cajera no ve costos de las ventas');
+select test.ok((select count(*) from public.suppliers) = 0, 'la cajera no ve proveedores');
+select test.fails($$select public.set_user_role('00000000-0000-0000-0000-0000000000a5', 'owner')$$, 'Solo la dueña', 'la cajera no cambia permisos');
+reset role;

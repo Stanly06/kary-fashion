@@ -32,6 +32,8 @@ export interface NavItem {
   badgeKey?: "orders" | "stock";
   /** Solo dueña y administradoras (costos, proveedores, finanzas). */
   adminOnly?: boolean;
+  /** Visible para la cajera (solo vende y factura). */
+  cashier?: boolean;
   children?: NavChild[];
 }
 
@@ -39,7 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Inicio", href: "/", icon: LayoutDashboard, phase: 1, description: "Resumen general de la tienda." },
   { label: "Pedidos", href: "/pedidos", icon: ShoppingBag, phase: 3, badgeKey: "orders",
     description: "Tablero de pedidos por estado: nuevo, pago pendiente, preparación, enviado y entregado." },
-  { label: "Ventas", href: "/ventas", icon: Receipt, phase: 3,
+  { label: "Ventas", cashier: true, href: "/ventas", icon: Receipt, phase: 3,
     description: "Registro de ventas en tienda y online, pagos combinados, devoluciones y reembolsos." },
   { label: "Caja", href: "/caja", icon: Banknote, phase: 4,
     description: "Dinero recibido en el día por método de pago y cierre de caja." },
@@ -57,7 +59,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "CRM: historial de compras, total gastado y clientes recurrentes." },
   { label: "Proveedores", adminOnly: true, href: "/proveedores", icon: Truck, phase: 3,
     description: "Datos de contacto e historial de compras por proveedor." },
-  { label: "Facturación", href: "/facturacion", icon: FileText, phase: 4,
+  { label: "Facturación", cashier: true, href: "/facturacion", icon: FileText, phase: 4,
     description: "Facturas en PDF y comprobantes fiscales (NCF / e-CF) de la DGII." },
   { label: "Gastos", adminOnly: true, href: "/gastos", icon: Wallet, phase: 4,
     description: "Gastos operativos por categoría con comprobante opcional." },
@@ -70,6 +72,13 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Configuración", adminOnly: true, href: "/configuracion", icon: Settings, phase: 3,
     description: "Datos del negocio, reglas de venta, impuestos y usuarios." },
 ];
+
+/** Secciones que la cajera puede abrir (y todo lo que cuelga de ellas). */
+export const CASHIER_PATHS = ["/ventas", "/facturacion"];
+export const CASHIER_HOME = "/ventas/nueva";
+export function cashierCanOpen(path: string): boolean {
+  return CASHIER_PATHS.some((p) => path === p || path.startsWith(p + "/"));
+}
 
 export function findNavItem(pathname: string): NavItem | undefined {
   if (pathname === "/") return NAV_ITEMS[0];

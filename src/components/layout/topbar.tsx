@@ -47,6 +47,7 @@ export interface TopbarUser {
   name: string;
   roleLabel: string;
   isAdmin: boolean;
+  isCashier?: boolean;
 }
 
 export function Topbar({
@@ -77,7 +78,7 @@ export function Topbar({
         </button>
 
         <div className="min-w-0 flex-1">
-          <GlobalSearch index={searchIndex} remote={user !== null} />
+          {!user?.isCashier && <GlobalSearch index={searchIndex} remote={user !== null} />}
         </div>
 
         <CurrentDate />
@@ -86,8 +87,8 @@ export function Topbar({
           <PeriodSelector />
         </Suspense>
 
-        {/* Notificaciones */}
-        <DropdownMenu onOpenChange={(o) => o && setUnread(false)}>
+        {/* Notificaciones (la cajera no las ve) */}
+        {!user?.isCashier && <DropdownMenu onOpenChange={(o) => o && setUnread(false)}>
           <DropdownMenuTrigger
             className="relative rounded-xl p-2.5 text-plum transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink/40"
             aria-label="Notificaciones"
@@ -109,7 +110,7 @@ export function Topbar({
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
 
         {/* Ayuda */}
         <DropdownMenu>

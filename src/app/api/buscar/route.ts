@@ -6,6 +6,7 @@ import { asUser } from "@/lib/server/db";
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json([], { status: 401 });
+  if (user.isCashier) return NextResponse.json([], { status: 403 });
   const q = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 60);
   if (q.length < 2) return NextResponse.json([]);
   const like = `%${q}%`;

@@ -16,8 +16,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
       <AppShell
         badges={shell.badges}
         searchIndex={[]}
-        notifications={shell.notifications}
-        user={{ name: user.fullName, roleLabel: ROLE_LABEL[user.role], isAdmin: user.isAdmin }}
+        notifications={user.isCashier ? [] : shell.notifications}
+        user={{ name: user.fullName, roleLabel: ROLE_LABEL[user.role], isAdmin: user.isAdmin, isCashier: user.isCashier }}
         logoutAction={logout}
         banner={mode === "dev" ? (
           <p className="bg-warning-soft px-4 py-1.5 text-center text-xs text-[#8a5410] lg:px-8">
