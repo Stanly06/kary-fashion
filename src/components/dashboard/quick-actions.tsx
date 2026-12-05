@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, FilePlus2, PackagePlus, Plus, ShoppingCart, UserPlus } from "lucide-react";
+import { Ban, ChevronRight, FilePlus2, PackagePlus, Plus, ShoppingCart, UserPlus } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 
 const ACTIONS = [
@@ -7,6 +7,8 @@ const ACTIONS = [
   { label: "Agregar producto", href: "/productos/nuevo", icon: PackagePlus, admin: true },
   { label: "Nuevo pedido", href: "/pedidos/nuevo", icon: FilePlus2, admin: false },
   { label: "Registrar cliente", href: "/clientes/nuevo", icon: UserPlus, admin: false },
+  // Solo dueña y administración: la base de datos también lo exige (cancel_sale → require_admin).
+  { label: "Anular venta", href: "/ventas/anular", icon: Ban, admin: true },
 ];
 
 export function QuickActions({ isAdmin = true }: { isAdmin?: boolean }) {

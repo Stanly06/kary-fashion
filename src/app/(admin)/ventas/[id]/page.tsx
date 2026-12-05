@@ -127,8 +127,10 @@ export default async function SalePage(props: PageProps<"/ventas/[id]">) {
         </div>
       )}
       {res.user.isAdmin && !cancelled && (
-        <SaleAdminActions id={s.id} canCancel={returns.length === 0}
-                          items={items.map((i) => ({ id: i.id, description: i.description, available: i.quantity - i.returned }))} />
+        <div id="anular" className="scroll-mt-24">
+          <SaleAdminActions id={s.id} canCancel={returns.length === 0}
+                            items={items.map((i) => ({ id: i.id, description: i.description, available: i.quantity - i.returned }))} />
+        </div>
       )}
     </div>
   );
