@@ -8,8 +8,8 @@ export function PasswordForm() {
   return (
     <form action={action} className="mt-6 space-y-3">
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-plum">Correo</span>
-        <input name="email" type="email" autoComplete="email" required className="input" />
+        <span className="mb-1 block font-medium text-plum">Correo o usuario</span>
+        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="input" />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-plum">Contraseña</span>

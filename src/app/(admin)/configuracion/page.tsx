@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { NeedsDatabase, PageHeader, Panel, TableWrap } from "@/components/ui/page";
 import { formatDay } from "@/lib/labels";
 import { ROLE_LABEL, type Role } from "@/lib/server/auth";
+import { displayLogin } from "@/lib/usernames";
 import { loadAs } from "@/lib/server/page";
 import { BusinessForm, RulesForm, StoreForm, TaxForm, UserRoleForm } from "./forms";
 
@@ -53,7 +54,7 @@ export default async function SettingsPage() {
           <tbody>{staff.map((u) => (
             <tr key={u.id} className={u.active ? "" : "opacity-50"}>
               <td className="font-medium">{u.full_name}</td>
-              <td className="text-muted">{u.email}</td>
+              <td className="text-muted">{displayLogin(u.email)}</td>
               <td><Badge tone={u.role === "owner" ? "gold" : u.role === "admin" ? "lavender" : u.role === "employee" || u.role === "cashier" ? "pink" : "neutral"}>
                 {ROLE_LABEL[u.role as Role] ?? "Sin acceso"}</Badge></td>
               <td className="text-muted">{formatDay(u.created_at)}</td>
