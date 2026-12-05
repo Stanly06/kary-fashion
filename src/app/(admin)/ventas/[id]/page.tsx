@@ -16,7 +16,7 @@ export default async function SalePage(props: PageProps<"/ventas/[id]">) {
   const id = Number((await props.params).id);
   const sp = await props.searchParams;
   if (!Number.isInteger(id)) notFound();
-  const res = await loadAs(async (tx) => {
+  const res = await loadAs(async (tx, user) => {
     const [s] = await tx<{ id: number; number: number; sale_date: Date; status: string; channel: string; subtotal_cents: number;
       discount_cents: number; shipping_cents: number; total_cents: number; tax_cents: number; cash_received_cents: number;
       change_cents: number; notes: string | null; cancel_reason: string | null; customer: string | null; customer_phone: string | null;
@@ -26,7 +26,8 @@ export default async function SalePage(props: PageProps<"/ventas/[id]">) {
              c.full_name as customer, coalesce(c.whatsapp, c.phone) as customer_phone, c.document_id as customer_doc,
              pr.full_name as seller, i.number as invoice, i.kind::text, i.ncf, i.ncf_status::text, o.number as order_number
       from public.sales s left join public.customers c on c.id = s.customer_id left join public.profiles pr on pr.id = s.sold_by
-      join public.invoices i on i.sale_id = s.id left join public.orders o on o.id = s.order_id where s.id = ${id}`;
+      join public.invoices i on i.sale_id = s.id left join public.orders o on o.id = s.order_id where s.id = ${id}
+        and (not ${user.isCashier} or app.biz_date(s.sale_date) = app.biz_date(now()))`;
     if (!s) return null;
     return {
       s,

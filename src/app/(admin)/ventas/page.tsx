@@ -17,14 +17,14 @@ export default async function SalesPage(props: PageProps<"/ventas">) {
   const from = /^\d{4}-\d{2}-\d{2}$/.test(String(sp.desde)) ? String(sp.desde) : monthStart;
   const to = /^\d{4}-\d{2}-\d{2}$/.test(String(sp.hasta)) ? String(sp.hasta) : today;
   const q = String(sp.q ?? "").trim();
-  const res = await loadAs((tx) => tx<{ id: number; number: number; sale_date: Date; customer: string | null; channel: string; status: string;
+  const res = await loadAs((tx, user) => tx<{ id: number; number: number; sale_date: Date; customer: string | null; channel: string; status: string;
     total_cents: number; discount_cents: number; seller: string | null; methods: string[] | null; invoice: string | null; ncf: string | null }[]>`
     select s.id, s.number, s.sale_date, c.full_name as customer, s.channel::text, s.status::text, s.total_cents, s.discount_cents,
            pr.full_name as seller, i.number as invoice, i.ncf,
            (select array_agg(distinct p.method::text) from public.payments p where p.sale_id = s.id) as methods
     from public.sales s left join public.customers c on c.id = s.customer_id left join public.profiles pr on pr.id = s.sold_by
     left join public.invoices i on i.sale_id = s.id
-    where app.biz_date(s.sale_date) between ${from}::date and ${to}::date
+    where app.biz_date(s.sale_date) between ${user.isCashier ? today : from}::date and ${user.isCashier ? today : to}::date
       and (${q} = '' or s.number::text = ${q.replace(/^#/, "")} or c.full_name ilike '%' || ${q} || '%' or i.ncf = upper(${q}))
     order by s.sale_date desc limit 500`);
   if (!res) return <NeedsDatabase />;
@@ -35,8 +35,9 @@ export default async function SalesPage(props: PageProps<"/ventas">) {
       <PageHeader title="Ventas" description="Todas las ventas con su factura, método de pago y vendedora."
                   actions={<ButtonLink href="/ventas/nueva"><Plus className="h-4 w-4" /> Nueva venta</ButtonLink>} />
       <form className="flex flex-wrap items-end gap-2">
+        {res.user.isCashier ? <p className="self-center text-sm font-medium text-plum">Ventas de hoy</p> : <>
         <label className="text-xs text-muted">Desde<input type="date" name="desde" defaultValue={from} className="input mt-1" /></label>
-        <label className="text-xs text-muted">Hasta<input type="date" name="hasta" defaultValue={to} className="input mt-1" /></label>
+        <label className="text-xs text-muted">Hasta<input type="date" name="hasta" defaultValue={to} className="input mt-1" /></label></>}
         <label className="min-w-52 flex-1 text-xs text-muted">Buscar<input name="q" defaultValue={q} placeholder="No. de factura, cliente o NCF" className="input mt-1" /></label>
         <button className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-plum hover:bg-blush-soft">Filtrar</button>
       </form>

@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, NeedsDatabase, PageHeader, Panel, Stat, TableWrap } from "@/components/ui/page";
 import { RangeFilter } from "@/components/ui/range-filter";
 import { formatMoney } from "@/lib/format";
-import { formatDateTime } from "@/lib/labels";
+import { formatDateTime, PAYMENT_METHOD } from "@/lib/labels";
+import { todayRD } from "@/lib/server/dashboard";
 import { loadAs } from "@/lib/server/page";
 import { parseRange } from "@/lib/server/range";
 
@@ -15,37 +16,64 @@ export default async function InvoicesPage(props: PageProps<"/facturacion">) {
   const sp = await props.searchParams;
   const r = parseRange(sp);
   const q = String(sp.q ?? "").trim();
-  const res = await loadAs((tx) => tx<{ id: number; number: string; kind: string; ncf: string | null; ncf_status: string; issued_at: Date;
+  const today = todayRD();
+  const res = await loadAs(async (tx, user) => {
+    // La cajera solo ve el día de hoy (para cuadrar su caja al cierre).
+    const from = user.isCashier ? today : r.from, to = user.isCashier ? today : r.to;
+    const invoices = await tx<{ id: number; number: string; kind: string; ncf: string | null; ncf_status: string; issued_at: Date;
     sale_id: number; sale_number: number; status: string; total_cents: number; customer: string | null }[]>`
     select i.id, i.number, i.kind::text, i.ncf, i.ncf_status::text, i.issued_at, s.id as sale_id, s.number as sale_number, s.status::text,
            s.total_cents, c.full_name as customer
     from public.invoices i join public.sales s on s.id = i.sale_id left join public.customers c on c.id = s.customer_id
-    where app.biz_date(i.issued_at) between ${r.from}::date and ${r.to}::date
+    where app.biz_date(i.issued_at) between ${from}::date and ${to}::date
       and (${q} = '' or i.number ilike '%' || ${q} || '%' or c.full_name ilike '%' || ${q} || '%' or i.ncf ilike '%' || ${q} || '%')
-    order by i.id desc limit 500`);
+    order by i.id desc limit 500`;
+    // Lo cobrado en esas facturas, por método (el efectivo ya viene sin la devuelta).
+    const byMethod = await tx<{ method: string; amount_cents: number }[]>`
+      select p.method::text as method, sum(p.amount_cents)::int8 as amount_cents
+      from public.payments p join public.sales s on s.id = p.sale_id join public.invoices i on i.sale_id = s.id
+      where s.status = 'completed' and p.status = 'confirmed' and app.biz_date(i.issued_at) between ${from}::date and ${to}::date
+      group by 1 order by 1`;
+    return { invoices, byMethod };
+  });
   if (!res) return <NeedsDatabase />;
-  const ok = res.data.filter((x) => x.status === "completed");
+  const cashier = res.user.isCashier;
+  const rows = res.data.invoices;
+  const ok = rows.filter((x) => x.status === "completed");
+  const paid = (m: string) => res.data.byMethod.find((x) => x.method === m)?.amount_cents ?? 0;
   return (
     <div className="mx-auto max-w-[1300px] space-y-5">
-      <PageHeader title="Facturación" description="Todas las facturas emitidas. Abra una para imprimirla, guardarla en PDF o enviarla por WhatsApp." />
+      <PageHeader title={cashier ? "Facturación de hoy" : "Facturación"}
+                  description={cashier ? `Facturas del ${new Intl.DateTimeFormat("es-DO", { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${today}T00:00:00Z`))}. Úselas para cuadrar la caja al cierre.`
+                    : "Todas las facturas emitidas. Abra una para imprimirla, guardarla en PDF o enviarla por WhatsApp."} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <RangeFilter basePath="/facturacion" preset={r.preset} from={r.from} to={r.to} />
+        {cashier ? <span /> : <RangeFilter basePath="/facturacion" preset={r.preset} from={r.from} to={r.to} />}
         <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="No. de factura, cliente o NCF" className="input w-64 py-2" />
           <button className="rounded-xl border border-line bg-white px-4 text-sm font-medium text-plum hover:bg-blush-soft">Buscar</button></form>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Facturas válidas" value={ok.length} />
         <Stat label="Monto facturado" value={formatMoney(ok.reduce((a, x) => a + x.total_cents, 0))} tone="pink" />
-        <Stat label="Anuladas" value={res.data.length - ok.length} />
+        <Stat label="Anuladas" value={rows.length - ok.length} />
       </div>
+      <Panel title={cashier ? "Cobrado hoy por método (para el cuadre)" : "Cobrado por método"}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {["cash", "transfer", "card"].map((m) => (
+            <div key={m} className="rounded-xl bg-canvas px-4 py-3">
+              <span className="block text-xs text-muted">{PAYMENT_METHOD[m] ?? m}</span>
+              <span className="tabular text-xl font-semibold text-ink">{formatMoney(paid(m))}</span>
+            </div>))}
+        </div>
+        {cashier && <p className="mt-3 text-xs text-muted">El efectivo debe coincidir con el dinero en la caja (sin contar el fondo inicial). Las facturas anuladas no se suman.</p>}
+      </Panel>
       <p className="rounded-xl bg-lavender-soft px-4 py-2.5 text-sm text-plum">
         El negocio no tiene RNC: las facturas son comerciales, sin ITBIS ni NCF. Si se registra en la DGII se activa en Configuración.
       </p>
       <Panel>
-        {res.data.length === 0 ? <EmptyState title="Sin facturas en este período" /> : (
+        {rows.length === 0 ? <EmptyState title={cashier ? "Todavía no hay facturas hoy" : "Sin facturas en este período"} /> : (
           <TableWrap><table className="table-base">
             <thead><tr><th>Factura</th><th>Fecha</th><th>Cliente</th><th>Tipo</th><th className="text-right">Total</th><th>Estado</th></tr></thead>
-            <tbody>{res.data.map((x) => (
+            <tbody>{rows.map((x) => (
               <tr key={x.id} className={x.status === "cancelled" ? "opacity-60" : ""}>
                 <td><Link href={`/ventas/${x.sale_id}`} className="font-medium hover:text-pink-strong">{x.number}</Link>
                   <span className="block text-xs text-muted">Venta #{x.sale_number}{x.ncf && ` · NCF ${x.ncf}`}</span></td>

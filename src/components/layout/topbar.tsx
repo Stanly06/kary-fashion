@@ -83,9 +83,11 @@ export function Topbar({
 
         <CurrentDate />
 
-        <Suspense fallback={<div className="hidden h-10 w-32 rounded-xl bg-white md:block" />}>
-          <PeriodSelector />
-        </Suspense>
+        {!user?.isCashier && (
+          <Suspense fallback={<div className="hidden h-10 w-32 rounded-xl bg-white md:block" />}>
+            <PeriodSelector />
+          </Suspense>
+        )}
 
         {/* Notificaciones (la cajera no las ve) */}
         {!user?.isCashier && <DropdownMenu onOpenChange={(o) => o && setUnread(false)}>
