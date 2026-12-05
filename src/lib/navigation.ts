@@ -43,9 +43,9 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Tablero de pedidos por estado: nuevo, pago pendiente, preparación, enviado y entregado." },
   { label: "Ventas", cashier: true, href: "/ventas", icon: Receipt, phase: 3,
     description: "Registro de ventas en tienda y online, pagos combinados, devoluciones y reembolsos." },
-  { label: "Caja", href: "/caja", icon: Banknote, phase: 4,
+  { label: "Caja", cashier: true, href: "/caja", icon: Banknote, phase: 4,
     description: "Dinero recibido en el día por método de pago y cierre de caja." },
-  { label: "Productos", href: "/productos", icon: Package, phase: 3,
+  { label: "Productos", cashier: true, href: "/productos", icon: Package, phase: 3,
     description: "Catálogo con variantes de talla y color, cada una con su SKU, foto, costo y precio." },
   { label: "Inventario", href: "/inventario", icon: Boxes, phase: 3, badgeKey: "stock",
     description: "Entradas, salidas, ajustes, historial de movimientos y costo promedio.",
@@ -74,7 +74,8 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /** Secciones que la cajera puede abrir (y todo lo que cuelga de ellas). */
-export const CASHIER_PATHS = ["/ventas", "/facturacion"];
+/** «Productos» es solo de consulta para ella: crear, importar y editar siguen siendo de administración. */
+export const CASHIER_PATHS = ["/ventas", "/caja", "/productos", "/facturacion"];
 export const CASHIER_HOME = "/ventas/nueva";
 export function cashierCanOpen(path: string): boolean {
   return CASHIER_PATHS.some((p) => path === p || path.startsWith(p + "/"));

@@ -367,4 +367,8 @@ select test.ok((select count(*) from public.variant_costs) = 0, 'la cajera no ve
 select test.ok((select count(*) from public.sale_items) = 0, 'la cajera no ve costos de las ventas');
 select test.ok((select count(*) from public.suppliers) = 0, 'la cajera no ve proveedores');
 select test.fails($$select public.set_user_role('00000000-0000-0000-0000-0000000000a5', 'owner')$$, 'Solo la dueña', 'la cajera no cambia permisos');
+select test.fails($$select public.close_cash_register(app.biz_date(now()) - 1, 0, 0, 'ayer')$$, 'solo pueden cerrar la caja del día de hoy', 'la cajera no cierra la caja de otro día');
+select test.ok((select count(*) from public.cash_summary(app.biz_date(now()))) > 0, 'la cajera ve el resumen de caja de hoy');
+select test.fails($$select public.close_cash_register(app.biz_date(now()), 0, 0, null)$$, 'ya fue cerrada',
+  'la cajera tiene permiso de cerrar la caja de hoy (y se cierra una sola vez)');
 reset role;

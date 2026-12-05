@@ -47,7 +47,7 @@ export default async function SettingsPage() {
           Cada persona entra con su propio correo. Cuando alguien crea su cuenta aparece aquí sin acceso al panel, y la dueña le asigna el rol.
           <b className="text-ink"> Dueña:</b> todo. <b className="text-ink">Administrador:</b> todo menos usuarios y configuración.
           <b className="text-ink"> Empleada:</b> vende y atiende pedidos, sin ver costos ni ganancias.
-          <b className="text-ink"> Cajera:</b> solo registra ventas y facturas; no ve inventario, compras, proveedores ni finanzas.
+          <b className="text-ink"> Cajera:</b> vende, consulta el catálogo (sin costos) y cierra la caja del día; no ve compras, proveedores ni finanzas.
         </p>
         <TableWrap><table className="table-base">
           <thead><tr><th>Persona</th><th>Correo</th><th>Rol actual</th><th>Desde</th>{owner && <th>Cambiar acceso</th>}</tr></thead>
